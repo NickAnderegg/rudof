@@ -68,14 +68,19 @@ impl ClassIndex {
         self.subclass_map.get(class).into_iter().flat_map(|set| set.iter())
     }
 
-    /// Returns instances of the class and instances of all its direct subclasses.
+    /// Returns instances of the class and instances of all its subclasses,
+    /// following `rdfs:subClassOf` transitively to a fixpoint.
     pub fn instances_of_with_subclasses(&self, class: &Object) -> HashSet<&Object> {
-        let mut result: HashSet<_> = self.instances_of(class).collect();
+        let mut result: HashSet<&Object> = HashSet::new();
+        let mut visited: HashSet<&Object> = HashSet::new();
+        let mut stack: Vec<&Object> = vec![class];
 
-        for subclass in self.subclasses_of(class) {
-            for instance in self.instances_of(subclass) {
-                result.insert(instance);
+        while let Some(current) = stack.pop() {
+            if !visited.insert(current) {
+                continue;
             }
+            result.extend(self.instances_of(current));
+            stack.extend(self.subclasses_of(current));
         }
 
         result
